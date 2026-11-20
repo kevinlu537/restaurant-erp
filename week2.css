@@ -24,3 +24,19 @@ fieldset:disabled { opacity: .65; }
 #stock-alert-body input[aria-invalid="true"] { border-color: #a12525; }
 #refresh-expirations { width: auto; margin: 0 0 20px; }
 #expiration-overview th, #expiration-overview td { white-space: nowrap; }
+.analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; }
+.analytics-card { border: 1px solid #dce4e9; border-radius: 8px; padding: 18px; background: #f7faf9; }
+.analytics-value { font-size: 1.7rem; font-weight: 700; overflow-wrap: anywhere; }
+#analytics-section meter { width: 100%; height: 16px; }
+#refresh-analytics { width: auto; }
+#analytics-section .analytics-card { display: flex; flex-direction: column; min-width: 0; }
+#analytics-section .analytics-card h3 { margin: 0; }
+#analytics-section .analytics-value { margin: 16px 0; line-height: 1.3; font-variant-numeric: tabular-nums; }
+#analytics-section .analytics-card > p:last-child { margin-top: auto; color: #536575; }
+#analytics-section .analytics-grid { margin: 24px 0; align-items: stretch; }
+#analytics-section .analytics-grid > article { min-width: 0; overflow-wrap: anywhere; }
+#analytics-section ul { padding-left: 20px; }
+#analytics-section li { margin-bottom: 16px; font-variant-numeric: tabular-nums; }
+#analytics-section meter { display: block; margin-top: 6px; }
+#analytics-period, #analytics-stock-detail { color: #536575; overflow-wrap: anywhere; }
+@media (max-width: 600px) { #analytics-section .analytics-grid { grid-template-columns: 1fr; gap: 16px; } }

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="week2.css">
   <script src="week2-config.js" defer></script>
+  <script src="week4-analytics.js" defer></script>
   <script src="week2.js" defer></script>
 </head>
 <body>
@@ -41,7 +42,54 @@
       <p id="connection-error" class="error" role="alert" hidden></p>
       <button id="refresh" type="button" disabled>Refresh inventory</button>
     </section>
-    <section aria-labelledby="stock-overview-title" id="stock-overview">
+    <section id="analytics-section" aria-labelledby="analytics-title">
+    <h2 id="analytics-title">Inventory analytics</h2>
+    <p>Gateway Demo dataset. Restaurant selection does not verify membership or establish restaurant isolation. Stock and history use existing public demo views; receipt records require operator authorization.</p>
+    <button id="refresh-analytics" type="button">Refresh analytics</button>
+    <p id="analytics-period" role="status">Unavailable</p>
+    <p id="analytics-stock-detail">
+    </p>
+    <div class="analytics-grid">
+    <article class="analytics-card">
+    <h3>Active Ingredients</h3>
+    <p id="analytics-active" class="analytics-value" role="status">Unavailable</p>
+    <p>Current snapshot; active records only.</p>
+    </article>
+    <article class="analytics-card">
+    <h3>Low Stock Items</h3>
+    <p id="analytics-low" class="analytics-value" role="status">Unavailable</p>
+    <p>Current snapshot; browser-local saved thresholds and demo defaults. Missing thresholds are excluded.</p>
+    </article>
+    <article class="analytics-card">
+    <h3>Waste Transactions — Last 30 Days</h3>
+    <p id="analytics-waste" class="analytics-value" role="status">Unavailable</p>
+    <p>Confirmed ledger transactions; UTC calendar days.</p>
+    </article>
+    <article class="analytics-card">
+    <h3>Receipts Expiring Soon — Next 7 Days</h3>
+    <p id="analytics-receipts" class="analytics-value" role="status">Unavailable</p>
+    <p>Receipt records with expiration dates today through the next 7 days. Remaining batch quantities are not verified.</p>
+    </article>
+    </div>
+    <div class="analytics-grid">
+    <article>
+    <h3>Waste by Reason</h3>
+    <div id="analytics-reasons">Unavailable</div>
+    </article>
+    <article>
+    <h3>Waste by Ingredient</h3>
+    <p>Transaction counts by ingredient name and unit, including inactive history.</p>
+    <div id="analytics-ingredients">Unavailable</div>
+    </article>
+    <article>
+    <h3>Expiration Status Distribution</h3>
+    <p>All accessible receipt records; remaining batch quantities are not verified.</p>
+    <div id="analytics-expiration">Unavailable</div>
+    </article>
+    </div>
+    <p>Charts count transactions or receipt records, never combined quantities or monetary loss. UTC is used because the restaurant timezone is not configured. Sources are not an atomic snapshot.</p>
+    </section>
+        <section aria-labelledby="stock-overview-title" id="stock-overview">
       <h2 id="stock-overview-title">Stock overview</h2>
       <p>Demonstration thresholds only. Save stores settings in this browser for your signed-in user and Gateway Demo Restaurant, never in Supabase. Status changes after Save. Blank means explicitly Not Configured.</p>
       <p>Reset restores demo defaults for this user and restaurant only. Refresh discards unsaved drafts. Saved settings remain after sign-out.</p>

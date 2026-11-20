@@ -35,6 +35,60 @@
   let expirationController = null;
   let expirationPromise = null;
 
+  let analyticsHistory = null, analyticsAlerts = null;
+  let analyticsStockTime = null, analyticsReceiptTime = null;
+  let analyticsStockState = "unavailable", analyticsReceiptState = "unavailable";
+  const analyticsNumber = value => value.toLocaleString("en-US");
+  function analyticsMessage(state) {
+    return state === "loading" ? "Loading analytics..." : state === "error" ? "Error — unable to load analytics. Refresh to try again." : "Unavailable — complete validated data is required.";
+  }
+  function analyticsChart(id, entries, total, shares = false, state = "ready") {
+    const target = element("analytics-" + id);
+    target.replaceChildren();
+    if (entries === null) { target.textContent = analyticsMessage(state); return; }
+    if (!entries.length || total === 0) { target.textContent = "No records in this reporting scope (0)."; return; }
+    const list = document.createElement("ul");
+    for (const [label,count] of entries) {
+      const item = document.createElement("li");
+      item.textContent = label + ": " + analyticsNumber(count) + (shares ? " (" + (100*count/total).toFixed(1) + "%)" : "");
+      const bar = document.createElement("meter");
+      bar.min = 0; bar.max = total; bar.value = count;
+      bar.setAttribute("aria-label", label + ": " + count + " of " + total);
+      item.append(bar); list.append(item);
+    }
+    target.append(list);
+  }
+  function renderAnalytics() {
+    if (!canReadInventory()) return;
+    const reference = new Date();
+    let waste, receipts;
+    try { waste = window.restaurantAnalytics.calculate(analyticsHistory, null, reference); }
+    catch { waste = window.restaurantAnalytics.calculate(null, null, reference); }
+    try { receipts = window.restaurantAnalytics.calculate(null, expirationRows, reference); }
+    catch { receipts = window.restaurantAnalytics.calculate(null, null, reference); }
+    const data = { ...waste, expiration: receipts.expiration };
+    const stockMessage = analyticsMessage(analyticsStockState);
+    const receiptMessage = analyticsMessage(analyticsReceiptState);
+    element("analytics-active").textContent = analyticsAlerts === null ? stockMessage : analyticsNumber(analyticsAlerts.length);
+    element("analytics-low").textContent = analyticsAlerts === null ? stockMessage : analyticsNumber(analyticsAlerts.filter(a=>a.status === "Low Stock").length);
+    element("analytics-stock-detail").textContent = analyticsAlerts === null ? stockMessage :
+      "Thresholds Not Configured: " + analyticsAlerts.filter(a=>a.status === "Not Configured").length + ". " + thresholdNotice;
+    element("analytics-waste").textContent = data.waste === null ? stockMessage : analyticsNumber(data.waste);
+    element("analytics-receipts").textContent = data.expiration === null ? receiptMessage : analyticsNumber(data.expiration["Expiring Soon"]);
+    element("analytics-period").textContent = "UTC waste period: " + data.start + " through " + data.today +
+      " inclusive. Receipt horizon: " + data.today + " through " + data.horizon + " inclusive. Last successful refresh (UTC) — stock/history: " +
+      (analyticsStockTime || "Unavailable") + "; receipts: " + (analyticsReceiptTime || "Unavailable") + ".";
+    analyticsChart("reasons", data.waste === null ? null : data.reasons, data.waste, true, analyticsStockState);
+    analyticsChart("ingredients", data.waste === null ? null : data.ingredients, data.waste, false, analyticsStockState);
+    analyticsChart("expiration", data.expiration === null ? null : Object.entries(data.expiration), expirationRows?.length, false, analyticsReceiptState);
+  }
+  function clearAnalytics() {
+    analyticsStockState = analyticsReceiptState = "unavailable";
+    analyticsHistory = analyticsAlerts = analyticsStockTime = analyticsReceiptTime = null;
+    for (const id of ["active","low","waste","receipts","reasons","ingredients","expiration","period","stock-detail"])
+      element("analytics-" + id).textContent = "Unavailable — sign in and select the demo restaurant.";
+  }
+
   function expirationStatus(expiresOn, today) {
     if (!validBusinessDate(today) || expiresOn !== null && !validBusinessDate(expiresOn)) return "Unavailable";
     if (expiresOn === null) return "Not Configured";
@@ -50,6 +104,7 @@
 
   function clearExpirations(message) {
     expirationRows = null;
+    if (canReadInventory()) renderAnalytics();
     element("expiration-summary").textContent = "Unavailable — " + message;
     element("expiration-body").replaceChildren();
     row(element("expiration-body"), ["Unavailable"], 7);
@@ -81,6 +136,7 @@
     expirationController = controller;
     const current = () => generation===readGeneration && canReadInventory() && token===accessToken;
     const pending = (async () => {
+      analyticsReceiptState = "loading";
       clearExpirations("loading protected receipt records.");
       element("refresh-expirations").disabled = true;
       const timer = setTimeout(()=>controller.abort(),20000);
@@ -120,13 +176,16 @@
             receipts.push(item);
           }
           if (receipts.length===total) {
-            if (current()) { expirationRows=receipts;renderExpirations(); }
+            if (current()) { expirationRows=receipts;analyticsReceiptState="ready";analyticsReceiptTime=new Date().toISOString();renderExpirations();renderAnalytics(); }
             return;
           }
         }
         throw new Error();
       } catch {
-        if (current()) clearExpirations("protected receipt records could not be loaded or validated. Inventory remains separate.");
+        if (current()) {
+          analyticsReceiptState = "error";
+          clearExpirations("protected receipt records could not be loaded or validated. Inventory remains separate.");
+        }
       } finally {
         clearTimeout(timer);
         if (current()) { expirationController=null;element("refresh-expirations").disabled=false; }
@@ -238,6 +297,8 @@
   }
 
   function clearStockAlerts(message) {
+    analyticsAlerts = null;
+    if (canReadInventory()) renderAnalytics();
     element("save-thresholds").disabled = true;
     element("reset-thresholds").disabled = true;
     element("threshold-message").textContent = "";
@@ -262,6 +323,9 @@
       clearStockAlerts("inventory quantities could not be validated.");
       return;
     }
+    analyticsStockState = "ready";
+    analyticsAlerts = alerts;
+    renderAnalytics();
     element("stock-summary").textContent = "Active Ingredients: " + alerts.length +
       " · Low Stock: " + alerts.filter(a => a.status === "Low Stock").length +
       " · Thresholds Not Configured: " + alerts.filter(a => a.status === "Not Configured").length;
@@ -304,6 +368,7 @@
 
   function clearBusinessData() {
     readGeneration++;
+    clearAnalytics();
     expirationController?.abort();
     expirationController=null;
     expirationPromise=null;
@@ -554,6 +619,8 @@
     activeReadController = controller;
     const current = () => generation === readGeneration && canReadInventory();
     loading = true;
+    analyticsHistory = null;
+    analyticsStockState = "loading";
     const selectedHistory = element("history-ingredient").value;
     resetHistoryFilter();
     refresh.disabled = true;
@@ -569,6 +636,8 @@
       const raw = await readInventory(controller, generation);
       if (!current()) return;
       const result = validate(raw);
+      analyticsHistory = raw.history.length === 0 || raw.history.every(item => Object.hasOwn(item, "waste_reason")) ? raw.history : null;
+      analyticsStockTime = new Date().toISOString();
       renderStockAlerts(raw.inventory);
       inventoryOptions = raw.inventory;
       updateIngredientOptions();
@@ -581,6 +650,8 @@
       element("connection-detail").textContent = "Read-only inventory and history loaded. Quantities are displayed with two decimal places.";
     } catch {
       if (!current()) return;
+      analyticsStockState = "error";
+      analyticsHistory = null;
       clearTables("Data unavailable. Refresh to try again.");
       clearStockAlerts("inventory is unavailable. Refresh to try again.");
       element("connection-status").textContent = "Connection unavailable · Data source: Unavailable";
@@ -895,6 +966,7 @@
   window.addEventListener("focus", checkSessionExpiry);
   document.addEventListener("visibilitychange", checkSessionExpiry);
 
+  element("refresh-analytics").addEventListener("click", () => { load(); loadExpirations(); });
   refresh.addEventListener("click", () => { load(); loadExpirations(); });
   element("refresh-expirations").addEventListener("click", loadExpirations);
   window.addEventListener("focus", renderExpirations);
