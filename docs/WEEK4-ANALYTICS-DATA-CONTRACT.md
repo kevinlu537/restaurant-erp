@@ -1,0 +1,31 @@
+# Week 4 Analytics Data Contract
+
+## Decision gate (local source inspection, November 17, 2026)
+
+All implemented metrics are CONDITIONAL on complete validated existing reads and the single-demo scope. Real restaurant-isolated analytics is UNSUPPORTED: no restaurant key or membership filter exists in these sources. No new authorization claim is made. No live access was performed. The user's Week 3 deployment/acceptance report is newer than local draft labels in migrations and WEEK3-SUBMISSION.md; deployment is not independently verified here.
+
+## Shared contracts
+
+Entry point remains week2.html. week2.js gates presentation through canReadInventory (configured project, unexpired in-memory Auth session, demo selection, DASHBOARD). clearBusinessData advances readGeneration and aborts reads on logout/context exit. No analytics persistence or mutations.
+
+Inventory and history: existing GET /rest/v1/inventory_balances and inventory_history, Accept-Profile erp_api, publishable key, no bearer token. Migration 004 grants anon SELECT; these are public demo views, not operator-protected or tenant-isolated reads. Login gates presentation only. Do not describe these values as independently verified restaurant membership analytics.
+
+readView requires exact Content-Range, contiguous pages of at most 500, stable total, max 100 pages/50,000 rows, 20-second shared timeout. Duplicate IDs/sequences, missing counts, changing totals, partial failures invalidate the dataset. Concurrent requests are not an atomic database snapshot; same-count changes cannot always be detected. Refresh reuses existing reads, without polling.
+
+Expiration: existing POST inventory-write action list_receipt_expirations, offset multiples of 500, JWT plus exact operator allowlist and origin verification; handler uses READ ONLY transaction and private SQL function from 007. Requires complete stable total and strictly increasing unique ledger sequences, unique receipt IDs, max 50,000. Does not grant additional access. Failures produce unavailable, never zero.
+
+One UTC reference date is captured per analytics rendering; restaurant timezone is absent. Waste window is reference day minus 29 through reference day inclusive; expiration window is today through today plus 7 inclusive (eight date labels). Each source displays its own successful fetch timestamp; refreshes are not an atomic snapshot. Unloaded/failed sources remain unavailable independently.
+
+## Metric contracts
+
+| Metric / status | Exact fields and source | Formula, eligibility, null handling, units |
+| --- | --- | --- |
+| A Active Ingredients / CONDITIONAL | erp_api.inventory_balances: ingredient_id, current_balance, unit_code; backed by ingredients.is_active in 004 | Count unique validated view rows. View excludes inactive, includes zero balances. Current snapshot only. Duplicate IDs invalidate. Null/malformed rows unavailable. No quantity aggregation. Complete read required. |
+| B Low Stock Items / CONDITIONAL | Same balance rows; existing renderStockAlerts / stockAlert and local threshold settings | Count existing Low Stock statuses (balance <= threshold) using exact BigInt hundredths and matching unit; each must be whole. Precedence: explicit per-user/project/demo/UUID/unit override, including null disabling threshold, then UUID-bound demo default bootstrapped by name/unit. Missing/invalid saved settings retain existing fallback notice; missing threshold is Not Configured and excluded, with count disclosed. Inactive excluded by view. No cross-device consistency. |
+| C Waste Transactions / CONDITIONAL | erp_api.inventory_history from inventory_transactions: ledger_sequence, transaction_type, created_at, waste_reason, ingredient_name, unit_code | Count committed WASTE rows by created_at UTC calendar date in 30-day window. Migration 006 records server time and UTC date. Ledger is immutable, no pending/failed writes appear; no reversal status exists. Include inactive history (view has no active filter). Missing/invalid timestamp invalidates waste analytics. Legacy view without waste_reason is unavailable, not zero. Complete history required, unique sequence. No quantity or money totals. |
+| D Receipts Expiring Soon / CONDITIONAL | list_receipt_expirations result rows: receipt_id, ledger_sequence, ingredient_id, ingredient_name, original_quantity, unit_code, transaction_date, expires_on | Count distinct INCOMING receipts with valid expiration date today through +7 inclusive. Exclude expired dates. Null dates excluded and reported in F. Existing reader rejects malformed non-null dates; whole receipt dataset becomes unavailable. Includes receipts of inactive ingredients. No remaining batch assertion. |
+| E Waste by Reason / CONDITIONAL | Same complete waste population as C; waste_reason | Group stored spoiled/damaged/other with existing English labels; null/empty reason grouped Unspecified for defensive normalization (current 006 schema prohibits it; existing inventory validator rejects malformed waste rows). Counts and shares use C denominator, zero population displays empty. Invalid nonempty reason unavailable. No inference. |
+| F Expiration Status / CONDITIONAL | Same complete receipt population as D | Expired <today; Expiring Soon today..+7; Later >+7; Unknown Date null (pure calculator also classifies invalid date unknown; reader fails closed on malformed server date). Counts reconcile to all accessible INCOMING records including inactive history. No receipt-date filter. No quantity aggregation. |
+| Waste by Ingredient / CONDITIONAL | Same C population; ingredient_name, unit_code | Count by exact name and unit. History API lacks ingredient_id; schema 002 globally unique normalized names makes name grouping usable in this demo, but no stable historical identity across renames is promised. Include inactive history. Do not join only against active stock or sum units. |
+
+All metrics inherit shared completeness, scope, and authorization limitations above. No verified costing or remaining-batch API exists: monetary loss and remaining expired inventory are UNSUPPORTED and are not implemented. Existing SQL/Deno tests require separate runtimes/database; Node built-in tests use synthetic fixtures only. No migrations or security settings are changed.

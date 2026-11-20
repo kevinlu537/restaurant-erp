@@ -1,177 +1,140 @@
-# Gateway Company Restaurant ERP Inventory MVP
+# Gateway Company Restaurant ERP — Inventory Management & Analytics
 
-## Week 3 local submission
+**Week 4 Complete — Deployed & Verified (Demo Scope)**
 
-See [WEEK3-SUBMISSION.md](WEEK3-SUBMISSION.md) for the current local features,
-offline evidence, pending migrations 005–007, and deployment limitations. The Week 2
-delivery narrative below is historical; its disabled-frontend-flag statements do
-not describe the current local `week2-config.js`, where `writeEnabled` is true.
-The current server write-gate state has not been independently verified.
+Reporting period: **November 16–22, 2026**. Theme: Inventory Analytics & Operational Usability.
 
-## Final delivery status — 2026-11-08
+This internship project for Gateway Company supports restaurant inventory operations, analytics and operational usability. The current delivery adds a read-only analytics dashboard to the existing inventory system. It is validated for its documented demo scope; commercial production readiness, supervisor approval and production-grade multi-tenant security are not established.
 
-This English-only inventory MVP was developed for a Gateway Company simulated
-internship. Restaurant-owner needs informed its scope; the implementation and tests
-do not establish supervisor approval. It is an inventory MVP, not a complete ERP or
-a production-readiness claim. AI invoice scanning, forecasting and dashboards are deferred.
+## Live Demo and Repository
 
-- [Week 1 demonstration](https://kevinlu537.github.io/restaurant-erp/): independent
-  localStorage prototype; its `restaurantInventory.v1` data is unchanged.
-- [Week 2 demonstration](https://kevinlu537.github.io/restaurant-erp/week2.html):
-  Supabase inventory/history, operator authentication and four controlled forms.
-  Public frontend writes remain disabled.
-- [Current requirements](REQUIREMENTS.md), [frontend operations](WEEK2-FRONTEND.md)
-  and [database setup/security](database/README.md).
+- [Production application](https://kevinlu537.github.io/restaurant-erp/week2.html)
+- [GitHub repository](https://github.com/kevinlu537/restaurant-erp)
 
-## Architecture and configuration
+`week2.html` is the historical application entry point and now includes the Week 4 functionality. The root `index.html` remains a separate Week 1 browser-storage prototype.
 
-GitHub Pages serves plain HTML/CSS/JavaScript. Week 2 reads the two `erp_api` views
-through Supabase REST using a public publishable key. The API must expose `erp_api`
-with the reviewed anonymous view SELECT permissions; never expose `erp_private`.
-Public data is fictional and includes retained test history.
+## Inventory Operations
 
-Writes use a memory-only Supabase Auth session and the existing `inventory-write`
-Deno Edge Function. Gateway JWT verification stays enabled; real ES256 acceptance
-was verified. The handler independently verifies Auth identity, exact operator UID
-allowlisting, the approved origin and the server write flag before connecting to
-PostgreSQL. It calls existing M3 functions using parameterized values under the
-restricted caller. RLS, restricted owners, strict certificate/hostname verification
-and the Session Pooler protect the database path. Frontend flags and CORS do not
-replace authorization. The approved origin covers the GitHub user origin, not just
-this repository path.
+The existing application includes:
 
-`week2-config.js` contains only public configuration. Keep `writeEnabled:false`.
-Server variables, their exact formats and the optional CA bundle are documented in
-WEEK2-FRONTEND.md. Never commit passwords, session tokens, private keys or live
-database connection URLs. Provision restricted credentials through trusted server
-configuration only. Exclude `supabase/.temp/` and personal/local environment files
-from any source-delivery staging list.
+- Authentication and login-first workflow, followed by Gateway Demo Restaurant selection.
+- Inventory dashboard and Current Stock.
+- Add Ingredient, Receive and Consume.
+- Inventory History with ingredient filtering.
+- Ingredient Deactivation and Reactivation.
+- Low Stock Alerts and configurable thresholds.
+- Waste Tracking with recorded reasons.
+- Receipt Expiration Tracking.
 
-## Reproduction and deployment
+These workflows are implemented; this does not mean every browser write interaction has completed formal acceptance. Week 4 acceptance focused on analytics and read-only verification. Current public frontend configuration enables inventory write controls; actual writes still require existing server authorization. Earlier disabled-write statements belong to the historical Week 2 delivery and must not be treated as current configuration instructions. Do not use production inventory mutations to test the demo without separate authorization.
 
-Week 1 needs only a modern browser; its earlier local-file instructions remain below.
-Week 2 needs a static HTTP server for local read-only development, JavaScript and
-approved public configuration. Localhost is not an approved write origin. The frontend
-requires no package installation or build. Database reproduction requires a separately
-approved clean PostgreSQL 17/Supabase development target, reviewed administrative
-capabilities and an execution record; follow database/README.md in M1–M5 order.
-Do not rerun migrations or seed against the existing populated project.
+## Week 4 Analytics
 
-The Edge Function requires Deno, its function-specific deno.json and Postgres.js
-3.4.7. Deno 2.9.8 was used for the accepted type check, with strict mode disabled.
-There is no committed lockfile. Dependency fetching requires separate approval;
-when cached, use `deno check --cached-only --no-lock --node-modules-dir=none index.ts`
-from the function directory. `handler_test.ts` contains offline synthetic tests;
-with cached dependencies use `deno test --cached-only --no-lock --node-modules-dir=none handler_test.ts`
-without granting network/environment permissions. Do not invoke the real handler to
-test typing. Supabase CLI 3.0.0 was used with trusted browser-based CLI authentication.
+### KPI Cards
 
-For an independently authorized deployment, provision reviewed server variables,
-retain `verify_jwt=true` in supabase/config.toml and deploy only `inventory-write`
-with `supabase functions deploy inventory-write --project-ref <approved-project-ref> --use-api --yes`.
-Never add `--no-verify-jwt` or `--prune`. Inspect remote metadata after deployment;
-a CLI success alone does not establish function behavior. Publish static files from
-the reviewed Pages source and check both site URLs and assets after deployment.
-This delivery does not redeploy or reconfigure Supabase.
-
-## Acceptance evidence and limitations
-
-These are existing results, not tests rerun during documentation delivery.
-
-| Area | Evidence |
+| Card | Reporting scope and calculation |
 | --- | --- |
-| M1–M5 and initial seed | LIVE PASS, established execution evidence; not a new clean rebuild |
-| Public reads, ES256 Auth, UID allowlist, CORS, restricted DB identity and peer-verifying TLS | LIVE PASS from earlier controlled steps |
-| Backend business cases | LIVE PASS, eight controlled requests |
-| Browser login/local logout and inventory rendering | LIVE PASS |
-| Responsive desktop/tablet/mobile | LIVE PASS; accessibility smoke checks PASS, not a WCAG audit |
-| Frontend hardening | MOCK PASS, 58/58; separate earlier Edge security mocks also 58/58 |
-| Browser expiry and error/outcome handling | MOCK PASS, ten isolated scenarios including expiry |
-| Four operations and business rejections through actual frontend | LIVE PASS, F4-4B seven requests |
-| Server shutdown | LIVE PASS for authenticated contacted handler: HTTP 503, Inventory writes are disabled. |
-| Source safeguards and disabled public configuration | STATIC PASS plus prior publication verification |
-| Multi-session concurrency, fresh-target rebuild, backup restore and adverse TLS cases | NOT TESTED in accepted evidence |
+| Active Ingredients Count | Current snapshot of unique active ingredients from the complete balance view |
+| Low Stock Items Count | Current active stock at or below its effective threshold; exact decimal comparison in matching units; missing thresholds excluded and disclosed |
+| Waste Transactions Summary | Confirmed WASTE transaction count over the last 30 UTC calendar days, including today |
+| Receipts Expiring Soon | Receipt records with known expiration dates today through seven days ahead, inclusive; excludes earlier expired dates |
 
-F4-4B used a temporary browser-only configuration override at the approved origin,
-not public write activation. Five requests committed and two business rejections
-rolled back. All six original active inventory records and nine pre-test history
-records matched canonical before/after comparisons. Final history contains twelve
-entries and two retained inactive fictional fixtures; see WEEK2-FRONTEND.md.
+Threshold precedence preserves explicit browser-local settings, including disabling a threshold, followed by existing demo defaults. UTC is the reporting fallback because the restaurant timezone is not configured. The expiration window includes today and the following seven dates.
 
-Both write switches remain intended false. The authenticated shutdown result proves
-the contacted handler, not every older isolate or indefinite future configuration.
-UNKNOWN/timeout/lost-response outcomes require read-only ledger reconciliation and
-operator review before any later submission. Never retry automatically or treat
-reload as reconciliation. Use a quiet, bounded demonstration window; read views are
-not one atomic snapshot. Controlled write demonstrations require explicit approval
-and mandatory operator-managed shutdown verification.
+### Visualizations and Reliability
 
-Remaining production work includes concurrency evidence, operational ownership,
-backup/recovery validation, monitoring and credential lifecycle. Submission format,
-deadline and supervisor acceptance remain unconfirmed. Temporary frontend/browser
-test harnesses were cleaned up; their historical counts are not a claim that those
-harnesses are included here.
+- **Waste by Reason:** transaction counts and shares for the same 30-day waste population.
+- **Waste by Ingredient:** transaction counts grouped by exact ingredient name and unit, including inactive ingredient history. Quantities across incompatible units are not summed.
+- **Expiration Status Distribution:** all accessible receipt records grouped as Expired, Expiring Soon, Later or Unknown Date. Missing dates are not treated as expired.
+- Shared analytics refresh, source-specific last-successful timestamps and independent concurrent loading states.
+- Distinct Loading, Empty, Error and Unavailable states; failed requests do not become zero-valued totals or stale current data.
+- Stale-response protection, logout/session-related data clearing and responsive desktop/mobile layout with readable numeric labels.
 
-## Historical Week 1 prototype notes
+All six documented metrics remain **CONDITIONAL** on complete validated reads and the single-demo data contracts. Charts describe transactions and receipts, not verified remaining batches or monetary loss. See the [Analytics Data Contract](docs/WEEK4-ANALYTICS-DATA-CONTRACT.md) for exact eligibility, pagination, units and boundary rules.
 
-The following notes describe only the original Week 1 scope. Statements about no
-backend or ingredient management apply to Week 1, not the completed Week 2 MVP.
+## Architecture and Access Boundaries
 
-A lightweight, English-only inventory website prototype for restaurant owners, developed as the first working part of the Restaurant ERP System internship project.
+**Frontend:** HTML, CSS and vanilla JavaScript served by GitHub Pages. No frontend framework, chart library, package installation or build step is required. `week4-analytics.js` contains pure calculations; `week2.js` integrates existing reads, state management and rendering; `week2.css` supplies analytics styling.
 
-## Implemented Features
+**Backend:** existing Supabase Authentication, PostgreSQL and Edge Functions. Week 4 reused existing contracts and did not deploy new Supabase infrastructure.
 
-- View the current ingredient quantity and unit in an inventory table.
-- Start with Beef, a fixed unit of kg, zero stock, and no transactions when no saved data exists.
-- Record incoming stock and consumption with a quantity and transaction date.
-- Reject consumption exceeding available stock and quantities that are nonpositive, have more than two decimal places, or exceed the supported numeric range.
-- Calculate quantities in integer hundredths to avoid floating-point balance errors.
-- View transaction history in insertion order, including the date, ingredient, transaction type, quantity, unit, and remaining stock.
-- Save inventory and history in browser localStorage and restore them on reload.
-- Validate saved data and preserve invalid data without silently overwriting it.
-- Use a responsive single-page interface with accessible form labels.
+**Existing security mechanisms:** Authentication, JWT verification, PostgreSQL Row-Level Security and operator authorization. Inventory writes use the existing Edge Function with server-side Auth/operator checks and restricted database access; UNKNOWN outcomes require read-only reconciliation and operator review before resubmission, never automatic retry. These mechanisms do not establish independently verified tenant isolation.
 
-Transaction dates are record labels. They do not recalculate historical balances or provide backdated inventory accounting. Failed transactions do not change inventory or history.
+Balances and history use existing anonymously readable `erp_api` demo views with public publishable configuration. Login gates presentation, not confidentiality of those endpoints. Receipt expiration reads use the existing JWT/operator/origin-protected `list_receipt_expirations` action and a READ ONLY database transaction. No analytics dataset is persisted in localStorage; existing threshold settings are browser-local.
 
-## Technology Stack
+Keep credentials, session tokens and privileged keys out of frontend code and source delivery. `week2-config.js` contains public configuration only. Frontend flags and CORS do not replace server authorization. See [frontend operations](WEEK2-FRONTEND.md) and [database setup/security](database/README.md) for existing technical guidance; older rollout states in those records are historical, not permission to change the deployed environment.
 
-- HTML
-- CSS
-- Vanilla JavaScript
-- Browser localStorage
+## Validation and Deployment
 
-No frontend framework, npm packages, external dependencies, backend, or database integration is used.
+| Evidence | Result and scope |
+| --- | --- |
+| MOCK PASS | Offline regression **30/30**, plus syntax/static/diff checks; synthetic evidence does not prove deployed authorization or browser behavior |
+| LIVE PASS | Agent-executed production inventory/history reads, waste reconciliation, CORS, Pages metadata and committed-asset comparisons within the verified scope |
+| LIVE PASS | Protected receipt read based on user-supplied manual HTTP/response evidence: HTTP 200, READ envelope and one complete response of 11 unique receipt records with required fields/dates; not an independently executed Codex protected request |
+| BROWSER PASS | **User-reported 10/10** final Week 4 production checks covering the four cards, three charts, refresh, desktop/mobile layout and logout/data clearing |
+| NOT TESTED | Arbitrary live multi-page/error/empty cases, exhaustive authorization failures, real tenant isolation and new production inventory-write acceptance; SQL/Deno suites were not executed in Week 4 validation |
 
-## Run Locally
+The 11-record receipt response verifies that observed complete page, not arbitrary multi-page production behavior. Earlier NOT TESTED and blocked records remain historical; later acceptance is documented with its source rather than retroactively rewriting earlier tests.
 
-1. Download the project files into one folder. Extract the archive first if downloading a ZIP.
-2. Open `index.html` in a modern browser with JavaScript and localStorage enabled.
-3. Use **Record Incoming Stock** or **Record Consumption** to enter transactions.
+GitHub Pages publication succeeded from the user-confirmed `main / root` source:
 
-No installation or build step is required. Keep `index.html`, `styles.css`, and `app.js` together. Browser support for storage on local file URLs varies. If storage cannot be accessed or validated, the page displays an error and disables transactions.
+- Deployed commit: `d9ca6cceb7786ae85ba6876fc719d71a6bbf691d`.
+- [Successful Pages workflow run 44753159861](https://github.com/kevinlu537/restaurant-erp/actions/runs/44753159861).
+- Frontend-only change: `week2.html`, `week2.css`, `week2.js`, `week4-analytics.js`.
 
-## Current Limitations
+No Supabase deployment, database migration, production inventory write or security configuration change occurred during the Week 4 frontend release. Final documentation remains local for review unless separately committed; it was not included in the four-file deployment commit.
 
-- Only Beef is supported. Adding, editing, and deleting ingredients are not implemented.
-- Data is stored only in the current browser and origin. There is no shared database or synchronization across users, browsers, or devices.
-- Clearing browser storage can remove records. Moving to a hosted URL does not automatically transfer locally saved records.
-- Storage capacity is limited, and saving can fail if storage is disabled or full.
-- Simultaneous writes from multiple tabs are not guaranteed to be safe.
-- Saved data can be modified through browser tools; there is no server-side validation.
-- Invalid saved data is preserved and transactions are disabled; no in-app recovery workflow is provided.
-- Large transaction histories can slow validation, saving, and rendering.
-- Native date picker language may depend on browser or operating system settings.
+## Known Limitations
 
-## Prototype and Future ERP Scope
+- True multi-restaurant database isolation remains unverified; demo restaurant selection does not prove membership or tenant enforcement.
+- Some demo inventory/history read endpoints allow anonymous access.
+- Analytics snapshots are not guaranteed to be atomic across API requests or pages.
+- Low-stock thresholds are primarily browser-local and may differ by device.
+- Expiration metrics count receipt records, including historical receipts, not verified remaining stock batches or FIFO depletion.
+- Monetary waste loss is unavailable without reliable purchase-price and costing data.
+- UTC fallback, bounded read limits and ingredient name/unit grouping constrain interpretation; stable historical ingredient IDs are absent from the history interface.
+- This is a validated demo-scope ERP analytics implementation, not an established production-grade multi-tenant ERP.
 
-The implemented prototype covers inventory, incoming stock, consumption, transaction history, and browser persistence only.
+No measured waste reduction, profit increase or financial saving is claimed. Acceptance does not resolve these limitations.
 
-The longer-term ERP plan includes a backend database, PDF invoice uploads with AI extraction into the database, business metrics, and forecasting. These features are **not implemented** and are not automatically part of the first-week deliverable. Future development requires explicit approval.
+## Documentation
 
-Authentication, supplier management, dashboards, and external API integration are outside the approved prototype scope. Final first-week acceptance criteria, submission format, and deadline remain unconfirmed.
+- [Week 4 Final Submission](WEEK4-SUBMISSION.md)
+- [Week 4 Analytics Data Contract](docs/WEEK4-ANALYTICS-DATA-CONTRACT.md)
+- [Week 4 Final Evidence Index](docs/WEEK4-FINAL-EVIDENCE-INDEX.md)
+- [Week 4 Deployment Report](docs/WEEK4-PHASE5B-DEPLOYMENT-REPORT.md)
+- [Original requirements and prototype evidence](REQUIREMENTS.md)
+- [Frontend operations and historical acceptance](WEEK2-FRONTEND.md)
+- [Database setup, migrations and security guidance](database/README.md)
+- [Project working rules](AGENTS.md)
 
-## Validation Status
+## Development History
 
-The user reported successful real-browser testing: six transactions resulted in a Beef balance of 15.00 kg, records persisted after refresh, excessive consumption was rejected, and quantities with more than two decimal places were rejected. Codex did not independently rerun those browser acceptance tests. The reported balance is a test outcome, not seeded data.
+### Week 1 — Independent Inventory Prototype
 
-See `REQUIREMENTS.md` for approved business rules and limitations, and `AGENTS.md` for project working rules.
+The [Week 1 demonstration](https://kevinlu537.github.io/restaurant-erp/) uses `index.html`, `styles.css` and `app.js`, with independent `restaurantInventory.v1` browser data. It began with Beef in kg, zero stock and no transactions; supported receipt/consumption, exact integer-hundredth validation, history, responsive labels and localStorage persistence. User-reported browser acceptance is recorded in [REQUIREMENTS.md](REQUIREMENTS.md); the reported test balance was not seeded production data.
+
+For the original local prototype, keep those three files together and open `index.html` in a modern browser with JavaScript/localStorage enabled. Local-file storage behavior varies. Invalid/unavailable saved data is preserved and transactions are disabled rather than silently overwritten. Clearing storage can remove prototype data; cross-tab writes are not guaranteed safe. Week 1's no-backend, single-ingredient and no-authentication limitations apply only to that prototype, not the current Week 4 application.
+
+### Week 2 — Supabase Inventory MVP
+
+Week 2 introduced Supabase reads, operator authentication and controlled inventory forms at the historical `week2.html` route. Its November 8, 2026 delivery record described disabled public write flags, a bounded write demonstration and earlier mock/live checks. Those configuration states and record counts are historical; they are not the current write-state policy, current inventory values or Week 4 acceptance totals. The prior statement that dashboards were deferred is superseded by the Week 4 delivery.
+
+[WEEK2-FRONTEND.md](WEEK2-FRONTEND.md) preserves reproduction, dependency/runtime, restricted credentials, CORS/Auth, earlier acceptance and deployment guidance. [database/README.md](database/README.md) preserves schema/security and separately approved development-target setup guidance. Do not rerun migrations or seed against the populated project, infer authorization from older commands or deploy backend infrastructure merely to reproduce the frontend. Use a static HTTP server for current local frontend review; localhost is not assumed an approved operator origin.
+
+### Week 3 — Operational Inventory Extensions
+
+[WEEK3-SUBMISSION.md](WEEK3-SUBMISSION.md) records reactivation, configurable thresholds, waste and receipt expiration tracking, as well as its then-local status and migration drafts. Those pending-deployment labels describe that document's stage. Later reported production compatibility, successful frontend publication and final Week 4 acceptance are consolidated in the current [evidence index](docs/WEEK4-FINAL-EVIDENCE-INDEX.md). Do not read old draft labels as a current instruction to apply migrations or as proof of deployed database configuration.
+
+Earlier technical test counts and test-harness availability are not interchangeable with the current 30-test analytics suite. Historical write demonstrations do not establish formal acceptance of every current browser mutation. AI invoice extraction and forecasting remain longer-term directions; they were not delivered as part of Week 4.
+
+## Week 5 Outlook
+
+Proposed priorities, subject to separate approval:
+
+- Validate business priorities and acceptance requirements with the supervisor.
+- Review tenant isolation and data-access boundaries, including anonymous demo exposure.
+- Evaluate persistent/shared threshold configuration.
+- Evaluate receipt batch tracking and inventory costing requirements before related analytics.
+
+These are recommendations, not implemented features or an authorization to begin development.
