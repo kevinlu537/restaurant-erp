@@ -39,6 +39,165 @@
   let analyticsStockTime = null, analyticsReceiptTime = null;
   let analyticsStockState = "unavailable", analyticsReceiptState = "unavailable";
   const analyticsNumber = value => value.toLocaleString("en-US");
+  let movementData = null, movementState = "unavailable", movementTime = null, movementDay = null;
+  let movementUnit = "", movementSelection = [], movementDays = 7, movementMode = "both";
+  const movementOptionSignatures = new Map();
+  let movementLabels = new Map();
+  function movementModuleAvailable() {
+    const api = window.restaurantMovement;
+    return api && ["validate", "calculate", "format"].every(name => typeof api[name] === "function") && Array.isArray(api.units);
+  }
+  function clearMovementOutput() {
+    for (const id of ["movement-chart", "movement-totals", "movement-details", "movement-identities"]) element(id).replaceChildren();
+    element("movement-period").textContent = "";
+  }
+  function disableMovementControls() {
+    for (const id of ["movement-unit", "movement-ingredients"]) { element(id).replaceChildren(); element(id).disabled = true; }
+    for (const id of ["movement-days", "movement-mode"]) element(id).disabled = true;
+    movementOptionSignatures.clear(); movementLabels.clear();
+  }
+  function clearMovement() {
+    movementData = null; movementState = "unavailable"; movementTime = movementDay = null;
+    movementUnit = ""; movementSelection = []; movementDays = 7; movementMode = "both";
+    movementLabels.clear();
+    renderMovement();
+  }
+  function movementOptions() {
+    const api = window.restaurantMovement;
+    if (movementState !== "ready") {
+      disableMovementControls();
+      return;
+    }
+    const ingredients = movementData?.ingredients || [];
+    const units = api.units.filter(unit => ingredients.some(item => item.unit === unit));
+    const oldUnit = movementUnit;
+    if (!units.includes(movementUnit)) movementUnit = units[0] || "";
+    const availableIngredients = ingredients.filter(item => item.unit === movementUnit);
+    // Use names normally; deterministic ordinals distinguish duplicates without prefix assumptions.
+    const usedLabels = new Set(), nameCounts = new Map(); movementLabels = new Map();
+    for (const item of ingredients) nameCounts.set(item.name, (nameCounts.get(item.name) || 0) + 1);
+    for (const [index, item] of ingredients.entries()) {
+      const repeated = nameCounts.get(item.name) > 1;
+      let label = repeated ? item.name + " (ingredient " + (index + 1) + ")" : item.name;
+      while (usedLabels.has(label)) label += " (identity " + (index + 1) + ")";
+      usedLabels.add(label); movementLabels.set(item.id, label);
+    }
+    const previous = movementSelection;
+    movementSelection = movementSelection.filter(id => availableIngredients.some(item => item.id === id));
+    if ((!oldUnit || oldUnit !== movementUnit || previous.length && !movementSelection.length) && availableIngredients.length)
+      movementSelection = [availableIngredients[0].id];
+    const fill = (id, entries) => {
+      const target = element(id), signature = JSON.stringify(entries.map(entry => [entry.value, entry.label, entry.title]));
+      target.disabled = !entries.length;
+      if (movementOptionSignatures.get(id) !== signature) {
+        const scroll = target.scrollTop; target.replaceChildren();
+        for (const entry of entries) {
+          const option = document.createElement("option"); option.value = entry.value; option.textContent = entry.label;
+          if (entry.title) option.title = entry.title;
+          option.selected = entry.selected; target.append(option);
+        }
+        target.scrollTop = scroll; movementOptionSignatures.set(id, signature);
+      }
+    };
+    fill("movement-unit", units.map(unit => ({ value: unit, label: unit, selected: unit === movementUnit })));
+    element("movement-unit").value = movementUnit;
+    fill("movement-ingredients", availableIngredients.map(item => ({ value: item.id,
+      label: movementLabels.get(item.id), title: item.id, selected: movementSelection.includes(item.id) })));
+  }
+  function renderMovement() {
+    const api = window.restaurantMovement;
+    clearMovementOutput();
+    if (!movementModuleAvailable()) {
+      movementData = null; movementState = "unavailable"; movementTime = movementDay = null;
+      movementUnit = ""; movementSelection = []; disableMovementControls();
+      element("movement-status").textContent = "Unavailable — movement module could not be loaded. Other inventory features remain separate.";
+      return;
+    }
+    try {
+    element("movement-days").value = String(movementDays); element("movement-mode").value = movementMode;
+    element("movement-days").disabled = element("movement-mode").disabled = movementState !== "ready";
+    movementOptions();
+    const status = element("movement-status");
+    if (movementState !== "ready") {
+      status.textContent = movementState === "loading" ? "Loading — retrieving complete history." :
+        movementState === "error" ? "Error — history could not be completely retrieved or movement records are invalid. No totals are shown." :
+        movementState === "empty" ? "Empty — no history records. Ingredient UUID contract support cannot be determined from an empty response." :
+        movementData?.message || "Unavailable — sign in and select the demo restaurant.";
+      return;
+    }
+      if (movementSelection.length > 4) { status.textContent = "Select up to four ingredients for a readable comparison. All ingredients remain available in the selector."; return; }
+      const result = api.calculate(movementData, movementSelection, movementUnit, movementDays, movementMode, movementDay);
+      if (result.state === "selection") { status.textContent = "Select one or more ingredients to view movements."; return; }
+      status.textContent = result.state === "empty" ? "Empty — no matching movements in this period. Valid daily quantities are zero." : "Ready — complete validated demo history loaded.";
+      element("movement-period").textContent = result.start + " through " + movementDay + " inclusive · " + movementUnit +
+        " · Current day may be incomplete · History loaded (UTC): " + movementTime;
+      drawMovement(result);
+    } catch {
+      clearMovementOutput(); disableMovementControls();
+      movementData = null; movementState = "error"; movementTime = movementDay = null;
+      element("movement-status").textContent = "Error — movement rendering failed. No totals are shown. Refresh to try again.";
+    }
+  }
+  function drawMovement(result) {
+    const api = window.restaurantMovement, colors = ["#105d52", "#7b3e00", "#4944a0", "#a12555", "#255c85"];
+    const label = series => movementLabels.get(series.id) + " — " + (series.measure === "received" ? "Received" : "Consumed");
+    const ingredientIds = [...new Set(result.series.map(series => series.id))];
+    const symbols = ["●", "■", "▲", "◆"];
+    const svgNode = (name, attributes = {}, textValue) => {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+      for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+      if (textValue !== undefined) node.textContent = textValue;
+      return node;
+    };
+    const svg = svgNode("svg", { viewBox: "0 0 900 320", role: "img", "aria-label": "Daily received and consumed quantities in " + result.unit + ". Exact values and series names follow in the table." });
+    let maximum = 0n;
+    for (const series of result.series) for (const value of series.values) if (value > maximum) maximum = value;
+    const scale = maximum || 1n;
+    svg.append(svgNode("path", { d: "M150 30V260H870", fill: "none", stroke: "#536575" }));
+    svg.append(svgNode("text", { x: 8, y: 20, "font-size": 12 }, "Quantity (" + result.unit + ")"));
+    svg.append(svgNode("text", { x: 8, y: 45, "font-size": 12 }, api.format(maximum)));
+    svg.append(svgNode("text", { x: 120, y: 260, "font-size": 12 }, "0"));
+    const tickIndexes = [...new Set([0, Math.floor((result.dates.length - 1) / 2), result.dates.length - 1])];
+    for (const index of tickIndexes) svg.append(svgNode("text", { x: 150 + index * 720 / (result.dates.length - 1), y: 285, "text-anchor": index === 0 ? "start" : index === result.dates.length - 1 ? "end" : "middle", "font-size": 12 }, result.dates[index]));
+    svg.append(svgNode("text", { x: 500, y: 310, "text-anchor": "middle", "font-size": 12 }, "Business date (UTC demo reference day)"));
+    result.series.forEach((series, index) => {
+      const points = series.values.map((value, day) => (150 + day * 720 / (result.dates.length - 1)) + "," + (260 - Number(value * 22000n / scale) / 100)).join(" ");
+      // Bounded integer ratios affect geometry only; labels/table retain exact BigInt values.
+      const path = svgNode("polyline", { points, fill: "none", stroke: colors[Math.floor(index / (movementMode === "both" ? 2 : 1)) % colors.length], "stroke-width": 2, "stroke-dasharray": series.measure === "consumed" ? "5 4" : "none" });
+      path.append(svgNode("title", {}, label(series))); svg.append(path);
+      const symbol = symbols[ingredientIds.indexOf(series.id)];
+      // Sparse markers match legend symbols; no endpoint text that can overlap at zero.
+      for (const day of tickIndexes) svg.append(svgNode("text", {
+        x: 150 + day * 720 / (result.dates.length - 1), y: 264 - Number(series.values[day] * 22000n / scale) / 100,
+        "text-anchor": "middle", "font-size": 12, fill: colors[ingredientIds.indexOf(series.id)]
+      }, symbol));
+      const item = document.createElement("li");
+      item.textContent = (index + 1) + ". " + symbol + " " + label(series) + (series.measure === "received" ? " (solid line): " : " (dashed line): ") + api.format(series.total) + " " + result.unit;
+      element("movement-totals").append(item);
+    });
+    for (const id of ingredientIds) {
+      const item = document.createElement("li"); item.textContent = movementLabels.get(id) + ": " + id;
+      element("movement-identities").append(item);
+    }
+    element("movement-chart").append(svg);
+    const table = document.createElement("table"), caption = document.createElement("caption");
+    caption.textContent = "Exact daily quantities (" + result.unit + "); column numbers match the legend order."; table.append(caption);
+    const head = document.createElement("thead"), header = document.createElement("tr");
+    ["Business date", ...result.series.map((series, index) => (index + 1) + ". " + label(series))].forEach(value => {
+      const cell = document.createElement("th"); cell.setAttribute("scope", "col"); cell.textContent = value; header.append(cell);
+    }); head.append(header); table.append(head);
+    const body = document.createElement("tbody");
+    result.dates.forEach((date, index) => row(body, [date, ...result.series.map(series => api.format(series.values[index]))]));
+    table.append(body); element("movement-details").append(table);
+  }
+  // Deferred scripts register before DOMContentLoaded; no extra requests on filtering.
+  window.addEventListener?.("DOMContentLoaded", () => {
+    element("movement-unit").addEventListener("change", () => { movementUnit = element("movement-unit").value; movementSelection = []; const first = movementData?.ingredients.find(item => item.unit === movementUnit); if (first) movementSelection = [first.id]; renderMovement(); });
+    element("movement-ingredients").addEventListener("change", () => { movementSelection = [...element("movement-ingredients").selectedOptions].map(option => option.value); renderMovement(); });
+    element("movement-days").addEventListener("change", () => { movementDays = Number(element("movement-days").value); renderMovement(); });
+    element("movement-mode").addEventListener("change", () => { movementMode = element("movement-mode").value; renderMovement(); });
+    renderMovement();
+  });
   function analyticsMessage(state) {
     return state === "loading" ? "Loading analytics..." : state === "error" ? "Error — unable to load analytics. Refresh to try again." : "Unavailable — complete validated data is required.";
   }
@@ -368,6 +527,7 @@
 
   function clearBusinessData() {
     readGeneration++;
+    clearMovement();
     clearAnalytics();
     expirationController?.abort();
     expirationController=null;
@@ -621,6 +781,7 @@
     loading = true;
     analyticsHistory = null;
     analyticsStockState = "loading";
+    movementData = null; movementState = "loading"; movementTime = movementDay = null; renderMovement();
     const selectedHistory = element("history-ingredient").value;
     resetHistoryFilter();
     refresh.disabled = true;
@@ -636,6 +797,11 @@
       const raw = await readInventory(controller, generation);
       if (!current()) return;
       const result = validate(raw);
+      if (window.restaurantMovement) {
+        try { movementData = window.restaurantMovement.validate(raw.history); movementState = movementData.state; }
+        catch { movementData = null; movementState = "error"; }
+        movementTime = new Date().toISOString(); movementDay = movementTime.slice(0, 10); renderMovement();
+      }
       analyticsHistory = raw.history.length === 0 || raw.history.every(item => Object.hasOwn(item, "waste_reason")) ? raw.history : null;
       analyticsStockTime = new Date().toISOString();
       renderStockAlerts(raw.inventory);
@@ -651,6 +817,7 @@
     } catch {
       if (!current()) return;
       analyticsStockState = "error";
+      movementData = null; movementState = "error"; movementTime = movementDay = null; renderMovement();
       analyticsHistory = null;
       clearTables("Data unavailable. Refresh to try again.");
       clearStockAlerts("inventory is unavailable. Refresh to try again.");

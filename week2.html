@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="week2.css">
   <script src="week2-config.js" defer></script>
   <script src="week4-analytics.js" defer></script>
+  <script src="week5-movement-analytics.js" defer></script>
   <script src="week2.js" defer></script>
 </head>
 <body>
@@ -68,7 +69,7 @@
     <article class="analytics-card">
     <h3>Receipts Expiring Soon — Next 7 Days</h3>
     <p id="analytics-receipts" class="analytics-value" role="status">Unavailable</p>
-    <p>Receipt records with expiration dates today through the next 7 days. Remaining batch quantities are not verified.</p>
+    <p>Counts receipt records with recorded expiration dates today through the next 7 days, not quantities of remaining stock. A receipt may already be partially or fully consumed. Remaining batch quantities are not verified.</p>
     </article>
     </div>
     <div class="analytics-grid">
@@ -83,11 +84,29 @@
     </article>
     <article>
     <h3>Expiration Status Distribution</h3>
-    <p>All accessible receipt records; remaining batch quantities are not verified.</p>
+    <p>All accessible receipt records and their recorded expiration dates, not verified remaining stock quantities. Receipts may already be partially or fully consumed; remaining batch quantities are not verified.</p>
     <div id="analytics-expiration">Unavailable</div>
     </article>
     </div>
-    <p>Charts count transactions or receipt records, never combined quantities or monetary loss. UTC is used because the restaurant timezone is not configured. Sources are not an atomic snapshot.</p>
+    <section id="movement-section" aria-labelledby="movement-title">
+      <h3 id="movement-title">Multi-Ingredient Inventory Movement Trends</h3>
+      <p>Recorded demo transaction movements only. Remaining receipt-batch quantities are not verified. Private restaurant-level isolation is not supported.</p>
+      <p>Business-date reporting with a UTC demo reference day. Today may be incomplete; backdated transactions may change earlier totals. History retrieval is bounded and non-atomic. Labels use current ingredient metadata.</p>
+      <div class="movement-controls">
+        <label>Inventory unit<select id="movement-unit" disabled></select></label>
+        <label>Ingredients (select multiple within one unit)<select id="movement-ingredients" multiple size="5" disabled aria-describedby="movement-selection-help"></select></label>
+        <label>Reporting window<select id="movement-days"><option value="7">Last 7 Calendar Days</option><option value="30">Last 30 Calendar Days</option><option value="90">Last 90 Calendar Days</option></select></label>
+        <label>Movement types<select id="movement-mode"><option value="both">Both</option><option value="received">Received</option><option value="consumed">Consumed</option></select></label>
+      </div>
+      <p id="movement-selection-help">Select up to four ingredients for a readable comparison. Use Ctrl or Command with click, or Shift and arrow keys, to select multiple ingredients. Legend symbols identify ingredients; received lines are solid and consumed lines are dashed. Overlapping series share chart positions; exact daily values remain available below.</p>
+      <p id="movement-status" role="status" aria-live="polite">Unavailable — sign in and select the demo restaurant.</p>
+      <p id="movement-period"></p>
+      <div id="movement-chart" class="movement-scroll"></div>
+      <ul id="movement-totals" aria-label="Legend and exact period totals"></ul>
+      <details><summary>Ingredient identity details</summary><ul id="movement-identities"></ul></details>
+      <details><summary>Exact daily quantities</summary><div id="movement-details" class="movement-scroll"></div></details>
+    </section>
+    <p>Waste and expiration charts show transaction or receipt counts. Inventory movement charts show recorded received and consumed quantities in matching units. Analytics do not measure monetary loss, and data sources are not an atomic snapshot. UTC is used because the restaurant timezone is not configured.</p>
     </section>
         <section aria-labelledby="stock-overview-title" id="stock-overview">
       <h2 id="stock-overview-title">Stock overview</h2>

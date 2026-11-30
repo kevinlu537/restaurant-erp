@@ -40,3 +40,12 @@ fieldset:disabled { opacity: .65; }
 #analytics-section meter { display: block; margin-top: 6px; }
 #analytics-period, #analytics-stock-detail { color: #536575; overflow-wrap: anywhere; }
 @media (max-width: 600px) { #analytics-section .analytics-grid { grid-template-columns: 1fr; gap: 16px; } }
+.movement-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.movement-controls label { display: flex; flex-direction: column; gap: 8px; }
+.movement-controls select { width: 100%; min-height: 44px; }
+.movement-controls select[multiple] { min-height: 130px; }
+.movement-scroll { overflow-x: auto; max-width: 100%; }
+#movement-chart svg { display: block; width: 100%; min-width: 640px; height: auto; background: #f7faf9; }
+#movement-details table { min-width: 640px; }
+#movement-details td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#movement-period { color: #536575; }
