@@ -1,0 +1,11 @@
+# Known limitations
+- A recorded request took 26.938 seconds, exceeding the frontend's 25-second deadline. Timeout does not prove failure. Original-key verification and recovery remain necessary.
+- Qualification does not establish broad production capacity, multi-restaurant scale or sustained load throughput. Initial supervised operation was recommended with one writer and at most two concurrent requests. This is not a tested global capacity guarantee.
+- Some admission controls are per isolate. They do not establish a global capacity limit.
+- Desktop and mobile-width checks used an isolated headless Chromium-based browser. Physical handset acceptance remains unverified.
+- Production mutation acceptance was deliberately bounded to the authorized simulated count and lifecycle cleanup. Detailed receiving, FIFO, FEFO, waste, concurrency and recovery suites retain their original local/staging evidence level.
+- The accepted logical backup does not cover every hosted secret, session or platform setting.
+- No production Organization Steward is assigned. Organization administration remains separately restricted.
+- The remaining historical synthetic ingredients and all their identities were preserved. Three test ingredients are inactive after cleanup.
+- The source configuration is disabled until explicitly bound for an approved environment.
+- Source presence does not establish final supervisor acceptance. Phase 6 is excluded.

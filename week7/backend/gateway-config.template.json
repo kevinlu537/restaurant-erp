@@ -1,0 +1,22 @@
+{
+  "slug": "erp-gateway-v2",
+  "project": "fzmnjhjxzscyzposwfmz",
+  "marker": "ERP-I1-3be8f3d1-ff5c-43cc-8c41-18ef09bdba2a",
+  "enabled": false,
+  "siteOrigin": "https://gateway-restaurant-erp.pages.dev",
+  "requiredEnv": [
+    "ERP2_ALLOWED_INVITES",
+    "ERP2_LIVE_APPROVAL",
+    "ERP2_MARK",
+    "ERP2_PROD_CA",
+    "ERP2_PROD_GATE",
+    "ERP2_PROD_PASS",
+    "ERP2_SITE_ORIGIN",
+    "SUPABASE_ANON_KEY",
+    "SUPABASE_SERVICE_ROLE_KEY",
+    "SUPABASE_URL"
+  ],
+  "jwt": "ES256 + Auth user lookup, explicit deployment review required",
+  "redirect": "https://gateway-restaurant-erp.pages.dev/",
+  "signup": false
+}

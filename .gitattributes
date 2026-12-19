@@ -1,0 +1,6 @@
+# Preserve approved delivery bytes across Git platforms.
+/.gitattributes -text
+/.gitignore -text
+/README.md -text
+/REQUIREMENTS.md -text
+/week7/** -text

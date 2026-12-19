@@ -23,3 +23,24 @@ secrets.json
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Week 7 private operational material and generated local state
+private/
+backups/
+recovery-data/
+browser-profiles/
+node_modules/
+.venv/
+.wrangler/
+supabase/.temp/
+week7/backend/supabase/.temp/
+*.dpapi
+*.gcm
+*.dump
+*.backup
+*.zip
+*.sqlite
+*.sqlite3
+.env*
+# The existing untracked Week 5 material is excluded from this delivery.
+# Keep it locally and select the approved candidate paths explicitly when staging.

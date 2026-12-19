@@ -1,3 +1,11 @@
+# Accepted Week 7 delivery scope
+The current implementation and evidence are summarized in [the acceptance matrix](week7/docs/ACCEPTANCE-MATRIX.md) and [limitations](week7/docs/LIMITATIONS.md). Production uses Supabase Auth, PostgreSQL, forced RLS, a protected Edge Gateway and Cloudflare Pages.
+Preserve PD-01 through PD-08, exact numerical processing, restaurant authorization, durable request registration, canonical intent matching, fencing, recovery and all seven management extensions. Organization Steward authority remains independently protected and unassigned in production.
+The accepted source includes active-only inventory and operational selectors, inactive management access, preserved historical analytics, understandable empty states and English application-generated text.
+The W3 count was an explicitly owner-designated simulated zero-stock scenario. It was not a real-world physical inventory count. The later lifecycle deactivation preserved identities, balances and history.
+Git synchronization and final supervisor acceptance remain separate. No Phase 6 implementation is included.
+The original requirements below remain a historical record. Earlier localStorage-only and disabled-backend descriptions apply to their original approved prototype.
+---
 # Restaurant ERP System Requirements
 
 ## Current approved delivery scope — 2026-11-08
@@ -100,4 +108,3 @@ Additional known limitations:
 
 ## Next-Step Authorization
 The approved prototype implementation and requirements gap analysis are complete. Future development must be authorized one small step at a time. Do not expand the prototype to full ERP scope without explicit approval. Test and report future code changes, then stop and wait for approval before proceeding.
-

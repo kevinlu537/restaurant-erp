@@ -1,3 +1,10 @@
+# Gateway Restaurant ERP
+The final Week 7 production frontend is [Gateway Restaurant ERP](https://gateway-restaurant-erp.pages.dev/). The backend is the existing Supabase project restaurant-erp-dev, reference fzmnjhjxzscyzposwfmz.
+See [Week 7 delivery](week7/README.md) for source, architecture, operations, accepted results and limitations.
+Production migration, controlled simulated-count acceptance, general write enablement and the authorized test-ingredient lifecycle cleanup were independently verified. This does not establish broad capacity or final supervisor acceptance.
+The final corrected frontend is under week7/web. The original root prototype and historical week2.html application are preserved. Legacy anonymous inventory reads and the old production writer have been retired, so the historical hosted frontend is not the current operational entry point.
+The following original README is retained as a historical Week 4 record. Its deployment status, access paths and claims describe that earlier release.
+---
 # Gateway Company Restaurant ERP — Inventory Management & Analytics
 
 **Week 4 Complete — Deployed & Verified (Demo Scope)**

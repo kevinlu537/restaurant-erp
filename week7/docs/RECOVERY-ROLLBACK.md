@@ -1,0 +1,8 @@
+# Recovery and rollback
+For a failed or uncertain business request, preserve the original request ID and canonical intent. Inspect the durable result before recovery. Fencing and generations remain authoritative. Do not automatically resubmit an uncertain action.
+Frontend rollback uses the preserved prior Cloudflare deployment and private verified upload package under the designated release owner's decision. Rollback publication is a separate authorized operation.
+Database recovery uses the private encrypted checkpoint, separately held recovery material and verified independent custody. Original P01 remains preserved. It must never overwrite legitimate later business requests or effects.
+The accepted P01 custody arrangement includes an independently held encrypted USB copy, separately retained recovery material and at least 90 days of retention subject to policy. Independent restoration was verified using the authorized isolated PostgreSQL 17 environment. This public document contains no backup, key or private destination.
+Logical recovery does not establish complete recovery of hosted secrets, platform sessions or every managed-platform configuration. Reconcile current schema, identities, permissions, source and all post-checkpoint effects before any authorized recovery.
+The production-specific sealed cutover, pause, fallback, clear and enable procedures remain private and unchanged. They have one-time markers and explicit authority requirements. Do not infer rollback authority from public source access.
+Stop on unexplained data or identity drift, uncertain submissions, failed integrity, authorization failures or a wrong target. Preserve evidence and use the designated rollback decision process.

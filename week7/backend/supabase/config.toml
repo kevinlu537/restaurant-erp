@@ -1,0 +1,9 @@
+project_id = "fzmnjhjxzscyzposwfmz"
+[auth]
+enable_signup = false
+site_url = "https://gateway-restaurant-erp.pages.dev/"
+additional_redirect_urls = ["https://gateway-restaurant-erp.pages.dev/"]
+[functions.erp-gateway-v2]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/erp-gateway-v2/index.js"
